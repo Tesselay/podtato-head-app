@@ -3,9 +3,19 @@ Podtato-head is a cloud-native application built to colorfully demonstrate deliv
 
 ## Requirements
 
-To run the application with Docker, the application entry at [cmd/main.go](cmd/main.go) requires 4 variables. One of these is a secret and should be defined either directly in the deployment provider or in the env file `.dev.env` (at project root). 
+### Packages
 
-The other 3 variables need to be set within the deployment method, in AWS this is the network CloudFormation template `cf-vpc.json` for `PODTATO_PORT` and the ecs template `cf-ecs.json` for the rmeaining two.
+- make
+- docker
+- docker-buildx
+- aws-cli
+- jq
+- curl
+
+
+### Application Environment Variables
+
+To run the application with Docker, the application entry at [cmd/main.go](cmd/main.go) requires 4 variables. 3 of these are regular environment variables and should be defined within the provider. 1 is a secret and should be configured as seen in [.dev.env.json.example](.dev.env.json.example), removing the `.example` suffix after adding the respective data.
 
 - PODTATO_COMPONENT (Public)
 - PODTATO_PORT (Public)
@@ -14,23 +24,23 @@ The other 3 variables need to be set within the deployment method, in AWS this i
 
 The go-side names, default values and some usage info are detailed in the go file.
 
-Packages required:
+#### AWS
 
-- docker
-- docker-buildx
+The three environment variables are set inside [deploy/AWS/cf-service.yaml](cf-service.yaml) as part of the ECS task definition.
 
-## Installing
+### Testing
+
+One part of the availability testing (see [deploy/AWS/test-availability.sh](test-availability.sh)) procedure requires a token to be generated and added to [.dev.env.json.example](.dev.env.json.example). This token allows triggering runtime failures.
+
+The token implementation is naive, there is no real structure enforced. A simple 16 bit hex token suffices.
+```shell
+openssl rand -hex 16
+```
+
+## Usage
 
 ### Docker
-Run the [root Makefile](Makefile) (bare or with `init`) to initialize the required environment variables. Set `DEPLOYMENT_METHOD` to change the deployment platform and env init workflow.
-
-Afterwards the image can be build and run with the same named make recipes.
-
-```shell
-make
-make build
-make run
-```
+Run the [root Makefile](Makefile) bare to get a usage manual.
 
 ### Kubernetes Manifest
 The Kubernetes manifest is located in the `deploy` folder. It can be deployed using `kubectl` or `kustomize`.
