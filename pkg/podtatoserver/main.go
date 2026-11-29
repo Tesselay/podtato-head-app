@@ -116,6 +116,18 @@ func (p PodTatoServer) Serve() error {
 
 	router := mux.NewRouter()
 	router.Use(metrics.MetricsHandler)
+
+	// Fault injection for failure drills (see pkg/handlers/fault.go).
+	faultToken := os.Getenv("FAULT_INJECTION_TOKEN")
+	if faultToken != "" {
+		faults := handlers.NewFaultInjector(faultToken)
+		// Added after the metrics middleware, so it runs inside it and
+		// the metrics still count the injected 503s.
+		router.Use(faults.Middleware)
+		router.Path("/admin/fault").Handler(faults)
+		pterm.DefaultCenter.Println("Fault injection is ENABLED on /admin/fault")
+	}
+
 	router.Path("/metrics").Handler(promhttp.Handler())
 	router.Path("/healthz").HandlerFunc(handlers.HealthHandler)
 
